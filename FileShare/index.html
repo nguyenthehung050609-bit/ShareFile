@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>File Share - Login</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<div class="container">
+
+    <h1 class="title">📁 File Share</h1>
+    <p class="subtitle">Đăng nhập để tiếp tục</p>
+
+    <form class="login-form" id="loginForm">
+
+        <input 
+            type="email" 
+            id="email"
+            placeholder="Nhập email" 
+            class="input-field"
+            required
+        >
+
+        <input 
+            type="password" 
+            id="password"
+            placeholder="Nhập mật khẩu"
+            class="input-field"
+            required
+        >
+
+        <button type="submit" class="btn">
+            Đăng nhập
+        </button>
+
+    </form>
+<p id="message"></p>
+    <p class="register-text">
+        Chưa có tài khoản? 
+        <a href="register.html">Đăng ký</a>
+    </p>
+
+</div>
+
+<script type="module">
+
+import { initializeApp } from "https://www.gstatic.com/firebasejs/12.9.0/firebase-app.js";
+import { getAuth, signInWithEmailAndPassword } 
+from "https://www.gstatic.com/firebasejs/12.9.0/firebase-auth.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyDs5sEUo2TfF4bxubVlgQH8k2AeZt087I8",
+  authDomain: "file-share-4a6b8.firebaseapp.com",
+  projectId: "file-share-4a6b8",
+  storageBucket: "file-share-4a6b8.firebasestorage.app",
+  messagingSenderId: "886497893280",
+  appId: "1:886497893280:web:b7e50e263b6aea577e62c5",
+  measurementId: "G-C8V0H3VLD1"
+};
+
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+
+const loginForm = document.getElementById("loginForm");
+
+loginForm.addEventListener("submit", (e) => {
+  e.preventDefault();
+
+  const email = document.getElementById("email").value;
+  const password = document.getElementById("password").value;
+
+  signInWithEmailAndPassword(auth, email, password)
+    .then((userCredential) => {
+document.getElementById("message").innerText = "Đăng nhập thành công!";
+      window.location.href = "home.html";
+    })
+    .catch((error) => {
+        document.getElementById("message").style.color = "red";
+        document.getElementById("message").innerText = "Lỗi: " + error.message;
+    });
+
+});
+
+</script>
+
+</body>
+</html>

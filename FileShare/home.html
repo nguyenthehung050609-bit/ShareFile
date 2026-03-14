@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>File Share - Home</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+  <div id="deleteModal" class="modal">
+  <div class="modal-content">
+    <p id="deleteText"></p>
+    <div class="modal-buttons">
+      <button class="btn cancel" onclick="closeModal()">Hủy</button>
+      <button class="btn delete" onclick="confirmDelete()">Xóa</button>
+    </div>
+  </div>
+</div>
+<div class="container">
+<div class="header">
+<h2 class="title">📂 Quản lý File</h2>
+<button id="logoutBtn" class="logout-btn">Đăng xuất</button>
+</div>
+<p id="userEmail"></p>
+<input type="file" id="fileInput">
+<button class="btn" onclick="addFile()">Thêm File</button>
+<p id="message" style="color:red;"></p>
+<br><br>
+<input 
+type="text"
+placeholder="Tìm kiếm file..."
+id="search"
+onkeyup="searchFile()"
+class="input-field"
+>
+
+<div id="fileList"></div>
+
+</div>
+
+<script>
+
+let files = JSON.parse(localStorage.getItem("files")) || [];
+let currentUser = "";
+let deleteIndex = null;
+function closeModal(){
+document.getElementById("deleteModal").style.display = "none";
+}
+
+function confirmDelete(){
+
+files.splice(deleteIndex,1);
+
+saveData();
+showFiles();
+
+closeModal();
+
+}
+
+function saveData(){
+localStorage.setItem("files", JSON.stringify(files));
+}
+
+function showFiles(){
+
+const fileList = document.getElementById("fileList");
+fileList.innerHTML = "";
+
+files
+.map((file,index)=>({file,index}))
+.filter(item => item.file.owner === currentUser)
+.forEach(item => {
+
+const file = item.file;
+const index = item.index;
+
+fileList.innerHTML += `
+<div class="file-card">
+<h3>📄 ${file.name}</h3>
+<p>Người upload: ${file.owner}</p>
+<p>Ngày: ${file.date}</p>
+
+<button class="btn" onclick="downloadFile('${file.data}','${file.name}')">Tải</button>
+<button class="btn" onclick="editFile(${index})">Sửa</button>
+<button class="btn" onclick="deleteFile(${index})">Xóa</button>
+
+</div>
+`;
+
+});
+
+
+}
+
+function addFile(){
+
+const fileInput = document.getElementById("fileInput");
+
+if(fileInput.files.length === 0){
+document.getElementById("message").innerText = "Vui lòng chọn file trước";
+return;
+}
+
+const file = fileInput.files[0];
+
+const reader = new FileReader();
+
+reader.onload = function(e){
+
+const newFile = {
+name: file.name,
+data: e.target.result,
+date: new Date().toLocaleDateString(),
+owner: currentUser
+};
+
+
+files.push(newFile);
+
+saveData();
+showFiles();
+fileInput.value = "";
+
+};
+
+reader.readAsDataURL(file);
+
+}
+
+function deleteFile(index){
+
+deleteIndex = index;
+
+const fileName = files[index].name;
+
+document.getElementById("deleteText").innerText =
+"Bạn có chắc muốn xóa file: " + fileName + " ?";
+
+document.getElementById("deleteModal").style.display = "flex";
+
+}
+
+
+
+function editFile(index){
+
+let newName = prompt("Nhập tên mới", files[index].name);
+
+if(newName){
+files[index].name = newName;
+saveData();
+showFiles();
+}
+
+}
+
+function downloadFile(data,name){
+
+const a = document.createElement("a");
+a.href = data;
+a.download = name;
+a.click();
+
+}
+
+function searchFile(){
+
+let keyword = document.getElementById("search").value.toLowerCase();
+
+const fileList = document.getElementById("fileList");
+fileList.innerHTML = "";
+
+files
+.map((file,index)=>({file,index}))
+.filter(item => item.file.owner === currentUser)
+.filter(item => item.file.name.toLowerCase().includes(keyword))
+.forEach(item => {
+
+const file = item.file;
+const index = item.index;
+
+fileList.innerHTML += `
+<div class="file-card">
+<h3>📄 ${file.name}</h3>
+<p>Người upload: ${file.owner}</p>
+<p>Ngày: ${file.date}</p>
+
+<button class="btn" onclick="downloadFile('${file.data}','${file.name}')">Tải</button>
+<button class="btn" onclick="editFile(${index})">Sửa</button>
+<button class="btn" onclick="deleteFile(${index})">Xóa</button>
+
+</div>
+`;
+
+});
+
+}
+
+
+
+</script>
+<script type="module">
+
+import { initializeApp } from "https://www.gstatic.com/firebasejs/12.9.0/firebase-app.js";
+import { getAuth, signOut , onAuthStateChanged } 
+from "https://www.gstatic.com/firebasejs/12.9.0/firebase-auth.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyDs5sEUo2TfF4bxubVlgQH8k2AeZt087I8",
+  authDomain: "file-share-4a6b8.firebaseapp.com",
+  projectId: "file-share-4a6b8",
+  storageBucket: "file-share-4a6b8.firebasestorage.app",
+  messagingSenderId: "886497893280",
+  appId: "1:886497893280:web:b7e50e263b6aea577e62c5",
+  measurementId: "G-C8V0H3VLD1"
+};
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+
+document.getElementById("logoutBtn").addEventListener("click", () => {
+
+  signOut(auth).then(() => {
+    window.location.href = "index.html";
+
+  });
+
+});
+onAuthStateChanged(auth, (user) => {
+
+if(user){
+
+currentUser = user.email;
+
+document.getElementById("userEmail").innerText =
+"👤 Xin chào: " + user.email;
+
+showFiles();
+
+}else{
+
+window.location.href = "index.html";
+
+}
+
+});
+
+
+
+
+</script>
+
+</body>
+</html>
